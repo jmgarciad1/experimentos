@@ -1,0 +1,9 @@
+fastapi==0.100.0
+uvicorn[standard]==0.23.0
+pydantic==2.6.0
+
+# Optional runtime deps (comment-in if needed)
+redis==4.6.0
+SQLAlchemy[asyncio]==2.0.20
+asyncpg==0.27.0
+prometheus-client==0.16.0

@@ -1,0 +1,128 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Plantilla CloudFormation mínima para ECS Fargate + ALB + RDS(Postgres) + ElastiCache(Redis)
+
+Parameters:
+  VpcId:
+    Type: String
+  PublicSubnets:
+    Type: List<String>
+  PrivateSubnets:
+    Type: List<String>
+  EcrImage:
+    Type: String
+  DBPassword:
+    Type: String
+    NoEcho: true
+  DBUsername:
+    Type: String
+    Default: prototipo
+  DBInstanceClass:
+    Type: String
+    Default: db.t3.micro
+
+Resources:
+  ECSCluster:
+    Type: AWS::ECS::Cluster
+    Properties: {}
+
+  TaskExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+
+  ECSServiceSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for ECS service
+      VpcId: !Ref VpcId
+
+  ALB:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Subnets: !Ref PublicSubnets
+      Scheme: internet-facing
+
+  ALBTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Port: 8000
+      Protocol: HTTP
+      VpcId: !Ref VpcId
+      HealthCheckPath: /health
+
+  ALBListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref ALB
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref ALBTargetGroup
+
+  ECSTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      RequiresCompatibilities: [FARGATE]
+      Cpu: '512'
+      Memory: '1024'
+      NetworkMode: awsvpc
+      ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: prototipo-container
+          Image: !Ref EcrImage
+          PortMappings:
+            - ContainerPort: 8000
+
+  ECSService:
+    Type: AWS::ECS::Service
+    Properties:
+      Cluster: !Ref ECSCluster
+      LaunchType: FARGATE
+      DesiredCount: 2
+      TaskDefinition: !Ref ECSTaskDefinition
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          Subnets: !Ref PrivateSubnets
+          AssignPublicIp: DISABLED
+          SecurityGroups: [!Ref ECSServiceSecurityGroup]
+      LoadBalancers:
+        - ContainerName: prototipo-container
+          ContainerPort: 8000
+          TargetGroupArn: !Ref ALBTargetGroup
+
+  RDSInstance:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      DBInstanceClass: !Ref DBInstanceClass
+      AllocatedStorage: '20'
+      Engine: postgres
+      MasterUsername: !Ref DBUsername
+      MasterUserPassword: !Ref DBPassword
+      PubliclyAccessible: false
+
+  RedisReplicationGroup:
+    Type: AWS::ElastiCache::ReplicationGroup
+    Properties:
+      ReplicationGroupId: prototipo-redis
+      ReplicationGroupDescription: Redis for prototipo
+      Engine: redis
+      CacheNodeType: cache.t3.small
+      NumNodeGroups: 1
+      ReplicasPerNodeGroup: 0
+
+Outputs:
+  ALBDNS:
+    Value: !GetAtt ALB.DNSName
+  RdsEndpoint:
+    Value: !GetAtt RDSInstance.Endpoint.Address
+  ECSClusterArn:
+    Value: !Ref ECSCluster

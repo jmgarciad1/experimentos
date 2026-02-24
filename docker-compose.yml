@@ -1,0 +1,31 @@
+services:
+  prototipo:
+    build: ./services/catalog
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    environment:
+      PYTHONUNBUFFERED: "1"
+      DATABASE_URL: "postgresql+asyncpg://catalog:catalog@db:5432/catalog"
+    links:
+      - redis
+
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: "catalog"
+      POSTGRES_PASSWORD: "catalog"
+      POSTGRES_DB: "catalog"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    restart: always
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:

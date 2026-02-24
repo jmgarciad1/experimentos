@@ -1,0 +1,27 @@
+# Top-level requirements for the prototipo project (convenience)
+# Install with: pip install -r requirements.txt
+
+# Web
+fastapi==0.100.0
+uvicorn[standard]==0.23.0
+
+# Validation
+pydantic==2.6.0
+
+# HTTP client / testing
+httpx==0.25.0
+pytest==7.4.0
+python-dateutil==2.8.2
+
+# Async DB (SQLAlchemy async + asyncpg)
+SQLAlchemy[asyncio]==2.0.20
+asyncpg==0.27.0
+
+# Redis (async support via redis-py)
+redis==4.6.0
+
+# Migrations / CI
+alembic==1.11.1
+
+# Load testing
+locust==2.10.2

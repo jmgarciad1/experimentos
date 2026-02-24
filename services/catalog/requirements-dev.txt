@@ -1,0 +1,5 @@
+pytest==7.4.0
+locust==2.10.2
+# dev/test extras
+httpx==0.25.0
+python-dateutil==2.8.2

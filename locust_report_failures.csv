@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences
+POST,/api/catalog/search,HTTPError('422 Client Error: Unprocessable Entity for url: /api/catalog/search'),78
